@@ -1,0 +1,26 @@
+# Android Studio and Gradle
+*.iml
+.gradle/
+.idea/
+.kotlin/
+/local.properties
+build/
+/captures/
+.externalNativeBuild/
+.cxx/
+.DS_Store
+
+# Built apps
+*.apk
+*.aab
+*.apks
+/app/release/
+/app/debug/
+
+# Signing keys: never commit these
+*.jks
+*.keystore
+keystore.properties
+
+# ffmpeg-build/build-ffmpeg.sh downloads and builds in here
+/ffmpeg-build/work/

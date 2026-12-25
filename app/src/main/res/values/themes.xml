@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A bare no-action-bar theme; all the real UI is drawn by Jetpack Compose. -->
+    <style name="Theme.Andpeg" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/black</item>
+    </style>
+</resources>

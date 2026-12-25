@@ -1,0 +1,8 @@
+# Shell scripts must keep Unix line endings, even when checked out on Windows.
+* text=auto
+*.sh text eol=lf
+gradlew text eol=lf
+*.bat text eol=crlf
+*.so binary
+*.jar binary
+*.png binary

@@ -1,0 +1,133 @@
+# Andpeg
+
+<img src="logo.png" width="96" alt="A clothes peg squeezing a video">
+
+A no-frills video resizer for Android. Pick a video, trim it, choose a
+resolution, optionally give it a maximum file size, and tap Resize. Underneath
+it's the ordinary `ffmpeg` command-line program, with all its options hidden.
+
+---
+
+## Building it
+
+You need [Android Studio](https://developer.android.com/studio) and a phone
+running Android 10 or newer with a 64-bit ARM processor (nearly all of them).
+You don't need the NDK or CMake, as ffmpeg comes ready-built.
+
+1. Clone this repository.
+2. In Android Studio: **File → Open**, select the folder, and wait for the
+   Gradle sync to finish. It will offer to install anything missing.
+3. Plug in the phone (USB debugging on), pick it in the toolbar, and click the
+   green **Run** ▶ button. An x86_64 emulator works too.
+
+Or from a terminal:
+
+```
+./gradlew assembleDebug        # app/build/outputs/apk/debug/
+./gradlew testDebugUnitTest    # the unit tests
+```
+
+For a version to share, use **Build → Generate Signed App Bundle or APK**.
+Release builds are about half the size of debug ones, because only debug builds
+include the emulator's copy of ffmpeg. Keep your signing key out of the
+repository.
+
+---
+
+## What the options do
+
+* **Start / end**: the slider trims the video. The pictures show the first and
+  last frames of the clip.
+* **Resolution**: the number is the video's *shorter* side, which is what 720p
+  normally means: 1280 × 720 for a normal video, 720 × 1280 for one filmed
+  upright. The other side is worked out to keep the shape. Videos are never
+  enlarged.
+* **Shrink the audio**: re-encodes to 32 kHz, 48 kbps, mono AAC. If it's not
+  ticked, AAC sound is copied untouched. Anything else (e.g. Opus) is converted
+  to 128 kbps AAC, as it might not play everywhere otherwise.
+* **Maximum file size**: aims for 20% less than you type, with the audio
+  counted in that. The result is also checked at the end; if it's still over,
+  it's squeezed harder and redone, so nothing over the limit is ever saved. A
+  size far bigger than the video needs won't pad it out.
+  Left empty, it goes for good quality at whatever size that takes.
+
+The output is H.264 in an MP4, saved to **Movies/Andpeg** as
+`<original name>-AndpegResize.mp4`. If that name is taken, Android adds a number.
+
+Resizing carries on if you leave the app or turn the screen off; there's a
+progress notification.
+
+HDR videos are converted to normal colours (otherwise they'd look washed out).
+The original's hidden details, such as where it was filmed, are left out.
+
+---
+
+## How the code is laid out
+
+```
+app/src/main/
+├── AndroidManifest.xml     permissions, the one screen, the one service
+├── java/ie/andpeg/
+│   ├── MainActivity.kt     the entire UI (Jetpack Compose)
+│   ├── ResizePlan.kt       all the sums, and the ffmpeg command line
+│   ├── VideoInfo.kt        what we know about the picked video
+│   ├── Ffmpeg.kt           runs the ffmpeg and ffprobe programs
+│   └── ResizeService.kt    does the resize, saves it, shows notifications
+├── jniLibs/arm64-v8a/      ffmpeg and ffprobe for phones
+└── res/                    icon, theme, strings
+app/src/debug/jniLibs/      ffmpeg and ffprobe for the emulator
+app/src/test/               checks for the sums; run on the PC
+ffmpeg-build/               how the ffmpeg programs were made
+```
+
+**`ResizePlan.kt` is the file to edit for most changes.** At the top are:
+
+* `SAFETY_MARGIN`: the 20%.
+* `PRESET`: speed against quality. `veryfast` is quicker; `medium` looks a
+  little better for the same size, but takes longer.
+* `QUALITY_CRF`: the quality when there's no size limit. Lower is better and
+  bigger.
+
+Below them, `ffmpegArgs()` builds the command, using the same options you'd type
+on a PC. The full command is printed to Logcat (tag `Andpeg`) on every resize.
+
+After changing the sums, right-click `ResizePlanTest.kt` → **Run**.
+
+## About the bundled ffmpeg
+
+The library most apps used for this (ffmpeg-kit) has been discontinued, so
+`ffmpeg-build/build-ffmpeg.sh` builds FFmpeg 9.0.3 from its official source. It
+reads almost any format, but only writes H.264 + AAC in MP4. You only need the
+script to update FFmpeg or change what's in it, and it needs Linux (or WSL). It
+lists the exact versions of FFmpeg, x264 and dav1d used, and where they're from.
+
+Two oddities, both explained in `Ffmpeg.kt`: the programs are named `lib*.so`
+because Android won't run them otherwise, and the video is passed in as standard
+input because Android's file picker gives out open files rather than paths.
+
+## Troubleshooting
+
+* **"Resizing failed"**: the red box shows ffmpeg's last error. Logcat (tag
+  `Andpeg`) has the command and everything it said.
+* **It's slow**: encoding uses the processor, not the phone's video chip, because
+  the chip isn't reliable at hitting a file size. Set `PRESET` to `veryfast`, or
+  pick a lower resolution.
+* **It stopped after several hours**: Android 15 and newer only let an app do
+  this in the background for about 6 hours a day. Opening the app resets that.
+
+## Privacy
+
+Andpeg has no ads, accounts or tracking, and doesn't ask for internet access.
+Videos are processed on the phone.
+
+## Licence
+
+Andpeg is free software under the [GNU General Public License](LICENSE),
+version 3 or later. If you pass on the app, or a changed version of it, you must
+make its source code available under the same terms.
+
+It includes these programs, which have their own licences:
+
+* [FFmpeg](https://ffmpeg.org): GPL version 2 or later, as built here
+* [x264](https://www.videolan.org/developers/x264.html): GPL version 2 or later
+* [dav1d](https://code.videolan.org/videolan/dav1d): BSD 2-clause
