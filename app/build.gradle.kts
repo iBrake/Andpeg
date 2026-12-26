@@ -1,4 +1,6 @@
+import groovy.json.JsonSlurper
 import java.util.Properties
+import java.util.zip.ZipFile
 
 plugins {
     id("com.android.application")
@@ -70,6 +72,50 @@ android {
     kotlinOptions {
         jvmTarget = "17"
     }
+}
+
+/**
+ * Google's ad libraries come with the licences of the open source software inside
+ * them. This gathers those into one file, for the Play version's licences screen.
+ */
+abstract class GatherAdLicences : DefaultTask() {
+    @get:InputFiles
+    @get:PathSensitive(PathSensitivity.NONE)
+    abstract val libraries: ConfigurableFileCollection
+
+    @get:OutputDirectory
+    abstract val assets: DirectoryProperty
+
+    @TaskAction
+    fun gather() {
+        val found = sortedMapOf<String, String>(String.CASE_INSENSITIVE_ORDER)
+        for (library in libraries) ZipFile(library).use { zip ->
+            fun read(name: String) =
+                zip.getEntry(name)?.let { entry -> zip.getInputStream(entry).use { it.readBytes() } }
+            val texts = read("third_party_licenses.txt") ?: return@use
+            val index = read("third_party_licenses.json") ?: return@use
+            // The index says which bytes of the text are for which piece.
+            @Suppress("UNCHECKED_CAST")
+            for ((name, place) in JsonSlurper().parse(index) as Map<String, Map<String, Int>>) {
+                val start = place.getValue("start")
+                found[name] = String(texts, start, place.getValue("length")).trim()
+            }
+        }
+        check(found.isNotEmpty()) { "No licences found in the ad libraries" }
+        val file = assets.file("licences/ads.txt").get().asFile
+        file.parentFile.mkdirs()
+        file.writeText("Contents:\n\n" + found.keys.joinToString("\n") + "\n\n" +
+                found.entries.joinToString("\n\n") { "=== ${it.key} ===\n\n${it.value}" })
+    }
+}
+
+androidComponents.onVariants(androidComponents.selector().withFlavor("store" to "play")) { variant ->
+    val gather = tasks.register<GatherAdLicences>("gather${variant.name.replaceFirstChar(Char::uppercase)}AdLicences") {
+        libraries.from(variant.runtimeConfiguration.incoming.artifactView {
+            attributes.attribute(ArtifactTypeDefinition.ARTIFACT_TYPE_ATTRIBUTE, "aar")
+        }.files)
+    }
+    variant.sources.assets?.addGeneratedSourceDirectory(gather, GatherAdLicences::assets)
 }
 
 dependencies {

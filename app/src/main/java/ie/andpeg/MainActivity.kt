@@ -100,12 +100,7 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         )
         setContent {
-            MaterialTheme(
-                colorScheme = darkColorScheme(
-                    primary = Color(0xFF7FE0B8),
-                    onPrimary = Color(0xFF00382A)
-                )
-            ) {
+            AndpegTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
                     // Stay clear of the bars, camera and keyboard.
                     Column(Modifier.safeDrawingPadding()) {
@@ -127,6 +122,15 @@ class MainActivity : ComponentActivity() {
         isOnScreen = false
     }
 }
+
+@Composable
+fun AndpegTheme(content: @Composable () -> Unit) = MaterialTheme(
+    colorScheme = darkColorScheme(
+        primary = Color(0xFF7FE0B8),
+        onPrimary = Color(0xFF00382A)
+    ),
+    content = content
+)
 
 /**
  * The chosen video and options. Kept outside the screen so they're still there

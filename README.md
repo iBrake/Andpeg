@@ -104,7 +104,10 @@ app/src/main/
 │   ├── ResizePlan.kt       all the sums, and the ffmpeg command line
 │   ├── VideoInfo.kt        what we know about the picked video
 │   ├── Ffmpeg.kt           runs the ffmpeg and ffprobe programs
-│   └── ResizeService.kt    does the resize, saves it, shows notifications
+│   ├── ResizeService.kt    does the resize, saves it, shows notifications
+│   ├── LicencesActivity.kt credits for everything Andpeg is made of
+│   └── Links.kt            the small links at the bottom of the screen
+├── assets/licences/        the licences' full text
 ├── jniLibs/arm64-v8a/      ffmpeg and ffprobe for phones
 └── res/                    icon, theme, strings
 app/src/github/             the GitHub version's donation link
@@ -112,6 +115,7 @@ app/src/play/               the Play Store version's ad banner
 app/src/debug/jniLibs/      ffmpeg and ffprobe for the emulator
 app/src/test/               checks for the sums; run on the PC
 ffmpeg-build/               how the ffmpeg programs were made
+store/                      the Play Store listing: text, pictures and answers
 ```
 
 **`ResizePlan.kt` is the file to edit for most changes.** At the top are:
@@ -174,6 +178,11 @@ make its source code available under the same terms.
 
 It includes these programs, which have their own licences:
 
-* [FFmpeg](https://ffmpeg.org): GPL version 2 or later, as built here
+* [FFmpeg](https://ffmpeg.org): GPL version 2 or later, as built here. It includes
+  parts of libjpeg, as changed by the FFmpeg developers: this software is based in part
+  on the work of the Independent JPEG Group
 * [x264](https://www.videolan.org/developers/x264.html): GPL version 2 or later
 * [dav1d](https://code.videolan.org/videolan/dav1d): BSD 2-clause
+
+The app's own Licences screen has the full list, with the text of each licence. The
+Play Store version also includes Google's ad library, which isn't free software.

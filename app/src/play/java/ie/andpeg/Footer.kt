@@ -1,24 +1,20 @@
 package ie.andpeg
 
 import android.app.Activity
-import android.content.ActivityNotFoundException
 import android.content.Context
-import android.content.Intent
 import android.content.pm.ApplicationInfo
-import android.net.Uri
 import android.util.Log
 import android.view.View
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -28,13 +24,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.libraries.ads.mobile.sdk.MobileAds
 import com.google.android.libraries.ads.mobile.sdk.banner.AdSize
@@ -57,6 +50,17 @@ private const val TAG = "AndpegAds"
 
 private const val PRIVACY_POLICY = "https://github.com/iBrake/Andpeg/blob/main/PRIVACY.md"
 
+/** What this version has in it that the GitHub one doesn't. */
+val extraLicences = listOf(
+    Licence(
+        "Google Mobile Ads",
+        "Copyright © Google. This is what shows the ads. It isn't free software: it's " +
+                "under the Android Software Development Kit License. It includes many " +
+                "pieces of open source software, which are listed with their licences.",
+        "https://developer.android.com/studio/terms", "ads.txt"
+    )
+)
+
 /** Google's sample banner, which only ever shows test ads. */
 private const val TEST_BANNER = "ca-app-pub-3940256099942544/9214589741"
 
@@ -65,6 +69,7 @@ private const val TEST_BANNER = "ca-app-pub-3940256099942544/9214589741"
  * resize onwards. If anything goes wrong with the ad, there just isn't one: it must
  * never get in the way of resizing.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun Footer() {
     val activity = LocalContext.current as? Activity ?: return
@@ -90,9 +95,9 @@ fun Footer() {
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         if (!typing) HorizontalDivider()
-        if (!typing) Row {
+        if (!typing) FlowRow(horizontalArrangement = Arrangement.Center) {
             // Google Play wants this in the app as well as on the store page.
-            SmallLink("Privacy policy") { openPrivacyPolicy(activity) }
+            SmallLink("Privacy policy") { openWebPage(activity, PRIVACY_POLICY) }
             // People have to be able to change their mind about consent.
             if (showChoices) SmallLink("Ad privacy choices") {
                 UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
@@ -100,28 +105,9 @@ fun Footer() {
                     allowed = mayShowAds(UserMessagingPlatform.getConsentInformation(activity))
                 }
             }
+            SmallLink("Licences") { openLicences(activity) }
         }
         if (allowed && hasResized) Banner(activity, hidden = typing)
-    }
-}
-
-@Composable
-private fun SmallLink(text: String, onClick: () -> Unit) {
-    Text(
-        text,
-        fontSize = 12.sp,
-        color = Color.Gray,
-        modifier = Modifier
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    )
-}
-
-private fun openPrivacyPolicy(activity: Activity) {
-    try {
-        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY)))
-    } catch (e: ActivityNotFoundException) {
-        Log.w(TAG, "No browser to show the privacy policy in")
     }
 }
 
