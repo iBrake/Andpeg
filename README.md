@@ -159,6 +159,8 @@ The Play Store version shows an ad from Google AdMob, which uses the internet an
 may collect data such as the phone's advertising ID. Where the law requires it,
 it asks first. Your videos still never leave the phone.
 
+The full details are in the [privacy policy](PRIVACY.md).
+
 ## Supporting it
 
 Andpeg is free, and always will be here. If you'd like to say thanks, you can

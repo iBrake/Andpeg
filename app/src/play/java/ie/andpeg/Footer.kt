@@ -1,13 +1,17 @@
 package ie.andpeg
 
 import android.app.Activity
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.net.Uri
 import android.util.Log
 import android.view.View
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,6 +44,8 @@ import com.google.android.libraries.ads.mobile.sdk.banner.BannerAdRequest
 import com.google.android.libraries.ads.mobile.sdk.common.AdLoadCallback
 import com.google.android.libraries.ads.mobile.sdk.common.LoadAdError
 import com.google.android.libraries.ads.mobile.sdk.initialization.InitializationConfig
+import com.google.android.ump.ConsentInformation
+import com.google.android.ump.ConsentInformation.ConsentStatus
 import com.google.android.ump.ConsentInformation.PrivacyOptionsRequirementStatus
 import com.google.android.ump.ConsentRequestParameters
 import com.google.android.ump.UserMessagingPlatform
@@ -48,6 +54,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 private const val TAG = "AndpegAds"
+
+private const val PRIVACY_POLICY = "https://github.com/iBrake/Andpeg/blob/main/PRIVACY.md"
 
 /** Google's sample banner, which only ever shows test ads. */
 private const val TEST_BANNER = "ca-app-pub-3940256099942544/9214589741"
@@ -69,31 +77,44 @@ fun Footer() {
             showChoices = needsChoicesButton
         }
     }
-    if (!allowed && !showChoices) return
 
     // Out of the way while typing, so it isn't tapped by mistake.
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
 
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
         if (!typing) HorizontalDivider()
-        // People have to be able to change their mind about consent.
-        if (showChoices && !typing) {
-            Text(
-                "Ad privacy choices",
-                fontSize = 12.sp,
-                color = Color.Gray,
-                modifier = Modifier
-                    .clickable(role = Role.Button) {
-                        UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
-                            if (error != null) Log.w(TAG, "Ad choices: ${error.message}")
-                            allowed = UserMessagingPlatform.getConsentInformation(activity)
-                                .canRequestAds()
-                        }
-                    }
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            )
+        if (!typing) Row {
+            // Google Play wants this in the app as well as on the store page.
+            SmallLink("Privacy policy") { openPrivacyPolicy(activity) }
+            // People have to be able to change their mind about consent.
+            if (showChoices) SmallLink("Ad privacy choices") {
+                UserMessagingPlatform.showPrivacyOptionsForm(activity) { error ->
+                    if (error != null) Log.w(TAG, "Ad choices: ${error.message}")
+                    allowed = mayShowAds(UserMessagingPlatform.getConsentInformation(activity))
+                }
+            }
         }
         if (allowed) Banner(activity, hidden = typing)
+    }
+}
+
+@Composable
+private fun SmallLink(text: String, onClick: () -> Unit) {
+    Text(
+        text,
+        fontSize = 12.sp,
+        color = Color.Gray,
+        modifier = Modifier
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 8.dp)
+    )
+}
+
+private fun openPrivacyPolicy(activity: Activity) {
+    try {
+        activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY)))
+    } catch (e: ActivityNotFoundException) {
+        Log.w(TAG, "No browser to show the privacy policy in")
     }
 }
 
@@ -160,7 +181,7 @@ private fun Banner(activity: Activity, hidden: Boolean) {
 private fun askConsent(activity: Activity, onAnswer: (Boolean, Boolean) -> Unit) {
     val consent = UserMessagingPlatform.getConsentInformation(activity)
     fun report() = onAnswer(
-        consent.canRequestAds(),
+        mayShowAds(consent),
         consent.privacyOptionsRequirementStatus == PrivacyOptionsRequirementStatus.REQUIRED
     )
     consent.requestConsentInfoUpdate(
@@ -178,6 +199,15 @@ private fun askConsent(activity: Activity, onAnswer: (Boolean, Boolean) -> Unit)
         }
     )
 }
+
+/**
+ * Google's own canRequestAds() says yes if AdMob has no consent form set up for
+ * the app. So also check that the question was really answered, or didn't need
+ * asking: if not, there are no ads.
+ */
+private fun mayShowAds(consent: ConsentInformation): Boolean =
+    consent.canRequestAds() && (consent.consentStatus == ConsentStatus.OBTAINED ||
+            consent.consentStatus == ConsentStatus.NOT_REQUIRED)
 
 private var started = false
 
