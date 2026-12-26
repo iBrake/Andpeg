@@ -14,6 +14,8 @@ build/
 *.apk
 *.aab
 *.apks
+# ...except the ready-made one for people to try
+!/apk/*.apk
 /app/release/
 /app/debug/
 

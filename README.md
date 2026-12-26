@@ -8,6 +8,17 @@ it's the ordinary `ffmpeg` command-line program, with all its options hidden.
 
 ---
 
+## Just want to try it?
+
+Download **[Andpeg-1.0.apk](apk/Andpeg-1.0.apk)** to your phone and open it. No
+building needed. Android will ask you to allow installs from your browser or file
+manager first. It needs Android 10 or newer and a 64-bit ARM phone.
+
+It's signed with a test key, so uninstall it before installing Andpeg from
+anywhere else, including your own build.
+
+---
+
 ## Building it
 
 You need [Android Studio](https://developer.android.com/studio) and a phone
