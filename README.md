@@ -34,14 +34,34 @@ You don't need the NDK or CMake, as ffmpeg comes ready-built.
 Or from a terminal:
 
 ```
-./gradlew assembleDebug        # app/build/outputs/apk/debug/
-./gradlew testDebugUnitTest    # the unit tests
+./gradlew assembleGithubDebug        # app/build/outputs/apk/github/debug/
+./gradlew testGithubDebugUnitTest    # the unit tests
 ```
 
 For a version to share, use **Build → Generate Signed App Bundle or APK**.
 Release builds are about half the size of debug ones, because only debug builds
 include the emulator's copy of ffmpeg. Keep your signing key out of the
 repository.
+
+### The two versions
+
+There are two versions of Andpeg, built from the same code:
+
+* **github**: what you get here, and what Android Studio builds unless told
+  otherwise. No ads, no ad code, no internet access.
+* **play**: for the Play Store. The same app, with an ad banner at the bottom to
+  help cover the cost of being there.
+
+The only differences are in `app/src/github` and `app/src/play`. The play version
+shows test ads unless there's an `admob.properties` file next to this README with
+your own IDs in it (Git ignores that file):
+
+```
+appId=ca-app-pub-...~...
+bannerId=ca-app-pub-.../...
+```
+
+Debug builds show test ads even then.
 
 ---
 
@@ -87,6 +107,8 @@ app/src/main/
 │   └── ResizeService.kt    does the resize, saves it, shows notifications
 ├── jniLibs/arm64-v8a/      ffmpeg and ffprobe for phones
 └── res/                    icon, theme, strings
+app/src/github/             the GitHub version's donation link
+app/src/play/               the Play Store version's ad banner
 app/src/debug/jniLibs/      ffmpeg and ffprobe for the emulator
 app/src/test/               checks for the sums; run on the PC
 ffmpeg-build/               how the ffmpeg programs were made
@@ -130,8 +152,17 @@ input because Android's file picker gives out open files rather than paths.
 
 ## Privacy
 
-Andpeg has no ads, accounts or tracking, and doesn't ask for internet access.
-Videos are processed on the phone.
+The version here has no ads, accounts or tracking, and doesn't ask for internet
+access. Videos are processed on the phone.
+
+The Play Store version shows an ad from Google AdMob, which uses the internet and
+may collect data such as the phone's advertising ID. Where the law requires it,
+it asks first. Your videos still never leave the phone.
+
+## Supporting it
+
+Andpeg is free, and always will be here. If you'd like to say thanks, you can
+[buy me a coffee on Ko-fi](https://ko-fi.com/muxa_play).
 
 ## Licence
 

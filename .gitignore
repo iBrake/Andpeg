@@ -19,6 +19,9 @@ build/
 /app/release/
 /app/debug/
 
+# The Play Store version's AdMob IDs
+/admob.properties
+
 # Signing keys: never commit these
 *.jks
 *.keystore

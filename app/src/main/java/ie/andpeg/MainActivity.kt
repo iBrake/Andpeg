@@ -106,7 +106,13 @@ class MainActivity : ComponentActivity() {
                     onPrimary = Color(0xFF00382A)
                 )
             ) {
-                Surface(modifier = Modifier.fillMaxSize()) { ResizeScreen() }
+                Surface(modifier = Modifier.fillMaxSize()) {
+                    // Stay clear of the bars, camera and keyboard.
+                    Column(Modifier.safeDrawingPadding()) {
+                        ResizeScreen(Modifier.weight(1f))
+                        Footer()    // an ad or a donation link: see src/play and src/github
+                    }
+                }
             }
         }
     }
@@ -136,7 +142,7 @@ private object Form {
 }
 
 @Composable
-fun ResizeScreen() {
+fun ResizeScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val focus = LocalFocusManager.current
     val scope = rememberCoroutineScope()
@@ -190,9 +196,8 @@ fun ResizeScreen() {
     }
 
     Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .safeDrawingPadding()    // clear of the bars, camera and keyboard
+        modifier = modifier
+            .fillMaxWidth()
             .verticalScroll(scroll)
             .padding(16.dp)
     ) {
