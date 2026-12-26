@@ -49,8 +49,8 @@ There are two versions of Andpeg, built from the same code:
 
 * **github**: what you get here, and what Android Studio builds unless told
   otherwise. No ads, no ad code, no internet access.
-* **play**: for the Play Store. The same app, with an ad banner at the bottom to
-  help cover the cost of being there.
+* **play**: for the Play Store. The same app, with an ad banner once you
+  start resizing, to help cover the cost of being there.
 
 The only differences are in `app/src/github` and `app/src/play`. The play version
 shows test ads unless there's an `admob.properties` file next to this README with

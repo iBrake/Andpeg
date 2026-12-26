@@ -32,8 +32,8 @@ donation link opens Ko-fi in your browser, where
 ## The Play Store version
 
 It has no accounts, and the developer doesn't run any servers or collect anything
-directly. It shows a banner ad from Google AdMob, though, and Google's ad software
-uses the internet and collects:
+directly. Once you start resizing a video, though, it shows a banner ad from Google
+AdMob. Google's ad software uses the internet and collects:
 
 * **Your IP address**, which can be used to work out roughly where you are. Andpeg
   doesn't ask for your phone's location.

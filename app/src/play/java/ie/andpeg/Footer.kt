@@ -61,8 +61,9 @@ private const val PRIVACY_POLICY = "https://github.com/iBrake/Andpeg/blob/main/P
 private const val TEST_BANNER = "ca-app-pub-3940256099942544/9214589741"
 
 /**
- * The ad at the bottom of the Play Store version. If anything goes wrong with
- * it, there's just no ad: it must never get in the way of resizing.
+ * The bottom of the Play Store version: privacy links, and an ad from the first
+ * resize onwards. If anything goes wrong with the ad, there just isn't one: it must
+ * never get in the way of resizing.
  */
 @Composable
 fun Footer() {
@@ -77,6 +78,12 @@ fun Footer() {
             showChoices = needsChoicesButton
         }
     }
+
+    // The ad first appears when a resize starts: something to look at while
+    // waiting. It then stays, so it doesn't vanish on anyone who's interested.
+    var hasResized by remember { mutableStateOf(false) }
+    val idle = ResizeJob.state is ResizeJob.State.Idle
+    LaunchedEffect(idle) { if (!idle) hasResized = true }
 
     // Out of the way while typing, so it isn't tapped by mistake.
     val typing = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -94,7 +101,7 @@ fun Footer() {
                 }
             }
         }
-        if (allowed) Banner(activity, hidden = typing)
+        if (allowed && hasResized) Banner(activity, hidden = typing)
     }
 }
 
@@ -117,6 +124,8 @@ private fun openPrivacyPolicy(activity: Activity) {
         Log.w(TAG, "No browser to show the privacy policy in")
     }
 }
+
+private enum class AdStatus { NOT_ASKED, ASKED, LOADED, NONE }
 
 @Composable
 private fun Banner(activity: Activity, hidden: Boolean) {
@@ -141,12 +150,16 @@ private fun Banner(activity: Activity, hidden: Boolean) {
     }
     if (failed) return
 
-    // The space is kept from the start, so that nothing jumps when it loads.
+    var status by remember(size) { mutableStateOf(AdStatus.NOT_ASKED) }
+    val resizing = ResizeJob.state is ResizeJob.State.Running
+
+    // The space is kept from the start, so that nothing jumps when it loads. If
+    // there's no ad to be had (no connection, say), the space closes up.
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
             .fillMaxWidth()
-            .height(if (hidden) 0.dp else size.height.dp)
+            .height(if (hidden || status == AdStatus.NONE) 0.dp else size.height.dp)
     ) {
         if (ready) {
             val view = remember { AdView(activity) }
@@ -154,16 +167,24 @@ private fun Banner(activity: Activity, hidden: Boolean) {
                 factory = { view },
                 update = { it.visibility = if (hidden) View.GONE else View.VISIBLE }
             )
-            LaunchedEffect(size) {
+            // Once is enough, as AdMob refreshes it. But if there wasn't one, try
+            // again with the next resize.
+            LaunchedEffect(size, resizing) {
+                val retry = status == AdStatus.NONE && resizing
+                if (status != AdStatus.NOT_ASKED && !retry) return@LaunchedEffect
+                status = AdStatus.ASKED
                 view.loadAd(
                     BannerAdRequest.Builder(bannerId(activity), size).build(),
                     object : AdLoadCallback<BannerAd> {
                         override fun onAdLoaded(ad: BannerAd) {
                             Log.i(TAG, "Ad loaded")
+                            status = AdStatus.LOADED
                         }
 
                         override fun onAdFailedToLoad(adError: LoadAdError) {
                             Log.w(TAG, "No ad: $adError")
+                            // A failed refresh leaves the old ad where it is.
+                            if (status != AdStatus.LOADED) status = AdStatus.NONE
                         }
                     }
                 )

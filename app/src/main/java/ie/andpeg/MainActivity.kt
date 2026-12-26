@@ -185,11 +185,12 @@ fun ResizeScreen(modifier: Modifier = Modifier) {
         ActivityResultContracts.RequestPermission()
     ) { }
 
-    // Bring the result into view when it's finished.
+    // Bring the progress into view when it starts, as an ad may have taken some of
+    // the space (in the Play Store version), and the result when it's finished.
     val scroll = rememberScrollState()
     val finished = job is ResizeJob.State.Done || job is ResizeJob.State.Failed
-    LaunchedEffect(finished) {
-        if (finished) {
+    LaunchedEffect(running, finished) {
+        if (running || finished) {
             delay(200)    // let it be drawn first
             scroll.animateScrollTo(scroll.maxValue)
         }
