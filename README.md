@@ -45,11 +45,12 @@ repository.
 * **Shrink the audio**: re-encodes to 32 kHz, 48 kbps, mono AAC. If it's not
   ticked, AAC sound is copied untouched. Anything else (e.g. Opus) is converted
   to 128 kbps AAC, as it might not play everywhere otherwise.
-* **Maximum file size**: aims for 20% less than you type, with the audio
+* **Maximum file size**: aims for 5% less than you type, with the audio
   counted in that. The result is also checked at the end; if it's still over,
   it's squeezed harder and redone, so nothing over the limit is ever saved. A
   size far bigger than the video needs won't pad it out.
-  Left empty, it goes for good quality at whatever size that takes.
+  Left empty, it goes for good quality at whatever size that takes. Videos
+  between 20 and 100 MB start with 20 MB filled in.
 
 The output is H.264 in an MP4, saved to **Movies/Andpeg** as
 `<original name>-AndpegResize.mp4`. If that name is taken, Android adds a number.
@@ -82,7 +83,8 @@ ffmpeg-build/               how the ffmpeg programs were made
 
 **`ResizePlan.kt` is the file to edit for most changes.** At the top are:
 
-* `SAFETY_MARGIN`: the 20%.
+* `SAFETY_MARGIN`: the 5%.
+* `RATE_TOLERANCE`: how strictly ffmpeg keeps to the size it's aiming for.
 * `PRESET`: speed against quality. `veryfast` is quicker; `medium` looks a
   little better for the same size, but takes longer.
 * `QUALITY_CRF`: the quality when there's no size limit. Lower is better and

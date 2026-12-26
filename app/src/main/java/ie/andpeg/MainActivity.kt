@@ -163,6 +163,7 @@ fun ResizeScreen() {
                 val info = withContext(Dispatchers.IO) { Ffmpeg.probe(context, uri) }
                 Form.startMs = 0
                 Form.endMs = info.details.durationMs
+                Form.limitText = ResizePlan.suggestedLimitMb(info.sizeBytes)?.toString() ?: ""
                 Form.video = info
             } catch (e: CancellationException) {
                 throw e    // the screen was closed: nothing to report
@@ -284,14 +285,7 @@ fun ResizeScreen() {
             },
             label = { Text("Maximum file size (optional)") },
             suffix = { Text("MB") },
-            supportingText = {
-                Text(
-                    if (limitMb != null && limitMb > 0)
-                        "Aims for ${formatMb(limitMb * (1 - ResizePlan.SAFETY_MARGIN))}, " +
-                                "to be sure it stays under."
-                    else "Leave empty for good quality at whatever size that takes."
-                )
-            },
+            supportingText = { Text("Leave empty for good quality at whatever size that takes.") },
             isError = !limitValid,
             singleLine = true,
             enabled = !running,

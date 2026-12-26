@@ -33,8 +33,15 @@ sealed interface AudioPlan {
 class ResizePlan(private val video: VideoDetails, private val options: ResizeOptions) {
 
     companion object {
-        /** Aim this far below the size the user typed, as ffmpeg can overshoot. */
-        const val SAFETY_MARGIN = 0.20
+        /** Aim this far below the size the user typed, as ffmpeg can overshoot.
+         *  With RATE_TOLERANCE below, this was enough for every real video
+         *  tested. Only heavy static at a tiny bitrate has gone past it. */
+        const val SAFETY_MARGIN = 0.05
+
+        /** How far x264 may drift from the bitrate it's given. At its usual 1.0,
+         *  clips of a few seconds could come out 60% too big, and had to be
+         *  redone. This keeps them close, for no visible loss of quality. */
+        const val RATE_TOLERANCE = 0.01
 
         /** 1 MB = 1,000,000 bytes: the smaller of the two definitions, so we're
          *  under the limit whichever one the other end uses. */
@@ -45,10 +52,17 @@ class ResizePlan(private val video: VideoDetails, private val options: ResizeOpt
 
         /** x264's speed setting. Slower presets look a little better for the
          *  same size: veryfast, faster, fast, medium, slow. */
-        const val PRESET = "faster"
+        const val PRESET = "fast"
 
         /** Quality when there's no size limit. Lower = better and bigger. */
         const val QUALITY_CRF = 23
+
+        /**
+         * The size limit to start with for a newly picked video, or null for
+         * none: 20 MB for anything from there up to 100 MB.
+         */
+        fun suggestedLimitMb(sizeBytes: Long): Int? =
+            if (sizeBytes / BYTES_PER_MB > 20 && sizeBytes / BYTES_PER_MB <= 100) 20 else null
 
         /**
          * The output size for "480p", "720p" or "1080p": that number is the
@@ -78,6 +92,12 @@ class ResizePlan(private val video: VideoDetails, private val options: ResizeOpt
         video.audioCodec == "aac" && video.audioBitrate != null ->
             AudioPlan.Copy(video.audioBitrate)
         else -> AudioPlan.Convert
+    }
+
+    /** Pass 1 only measures, and half size is plenty for that: it's over twice
+     *  as quick, and the finished video looks the same. */
+    private val measuringSize = dimensions.let { (width, height) ->
+        maxOf(2, width / 4 * 2) to maxOf(2, height / 4 * 2)
     }
 
     /** The size the user typed, in bytes. The output must never exceed this. */
@@ -139,7 +159,7 @@ class ResizePlan(private val video: VideoDetails, private val options: ResizeOpt
             opt("-map", "0:V:0", "-map_metadata", "-1", "-map_chapters", "-1")
 
             // Picture: H.264 in the most widely playable flavour.
-            val (width, height) = dimensions
+            val (width, height) = if (pass == 1) measuringSize else dimensions
             val toSdr = if (video.isHdr)
                 ":out_primaries=bt709:out_transfer=bt709:out_color_matrix=bt709:out_range=tv"
             else ""
@@ -147,6 +167,7 @@ class ResizePlan(private val video: VideoDetails, private val options: ResizeOpt
             opt("-c:v", "libx264", "-preset", PRESET, "-profile:v", "high")
             if (bitrate != null) {
                 opt("-b:v", "$bitrate", "-maxrate", "${bitrate * 2}", "-bufsize", "${bitrate * 4}")
+                opt("-x264-params", "ratetol=$RATE_TOLERANCE")
             } else {
                 opt("-crf", "$QUALITY_CRF")
                 if (usefulBitrate != null)
@@ -155,7 +176,9 @@ class ResizePlan(private val video: VideoDetails, private val options: ResizeOpt
             if (pass != null) opt("-pass", "$pass", "-passlogfile", passLog)
 
             if (pass == 1) {
-                opt("-an", "-f", "null", "-")    // measuring only: no output
+                // Measuring only, so throw the video away. It's still written as
+                // an MP4, so that both passes count the pictures the same way.
+                opt("-an", "-f", "mp4", "/dev/null")
                 return@buildList
             }
 
@@ -163,7 +186,9 @@ class ResizePlan(private val video: VideoDetails, private val options: ResizeOpt
             if (audio != AudioPlan.None) opt("-map", "0:a:0")
             when (audio) {
                 AudioPlan.None -> {}
-                is AudioPlan.Copy -> opt("-c:a", "copy")
+                // Without copypriorss, up to a second or so of sound from before
+                // the start of the clip gets hidden in the file.
+                is AudioPlan.Copy -> opt("-c:a", "copy", "-copypriorss:a", "0")
                 AudioPlan.Small -> opt("-c:a", "aac", "-b:a", "48k", "-ar", "32000", "-ac", "1")
                 AudioPlan.Convert -> opt("-c:a", "aac", "-b:a", "128k", "-ac", "2")
             }

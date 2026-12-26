@@ -39,11 +39,11 @@ class ResizePlanTest {
         assertEquals(0, h % 2)
     }
 
-    @Test fun videoPlusAudioComeToEightyPercentOfTheLimit() {
+    @Test fun videoPlusAudioComeToNinetyFivePercentOfTheLimit() {
         for (small in listOf(true, false)) {
             val plan = ResizePlan(video(), options(smallAudio = small))
             val bytes = (plan.videoBitrate!! + plan.audio.bitrate) * 60 / 8
-            assertTrue("$bytes", bytes in 15_800_000..16_000_000)
+            assertTrue("$bytes", bytes in 18_800_000..19_000_000)
         }
     }
 
@@ -81,9 +81,21 @@ class ResizePlanTest {
         val plan = ResizePlan(video(), options(startMs = 1500, smallAudio = true))
         assertTrue(args(plan).contains("-ss 1.500 -t 58.500 -fd 0 -i fd:"))
         assertTrue(args(plan).contains("-c:a aac -b:a 48k -ar 32000 -ac 1"))
+        assertTrue(args(ResizePlan(video(), options())).contains("-c:a copy -copypriorss:a 0"))
+        assertTrue(args(plan).contains("-x264-params ratetol=0.01"))
         assertTrue(args(plan).endsWith("-f mp4 out.mp4"))
-        assertTrue(args(plan, pass = 1).endsWith("-an -f null -"))
+        assertTrue(args(plan).contains("scale=1280:720,"))
+        assertTrue(args(plan, pass = 1).contains("scale=640:360,"))
+        assertTrue(args(plan, pass = 1).endsWith("-an -f mp4 /dev/null"))
         assertTrue(args(ResizePlan(video(), options(limitMb = null)), null).contains("-crf 23"))
+    }
+
+    @Test fun suggestsALimitForMediumSizedVideos() {
+        assertNull(ResizePlan.suggestedLimitMb(0))
+        assertNull(ResizePlan.suggestedLimitMb(20_000_000))
+        assertEquals(20, ResizePlan.suggestedLimitMb(20_000_001))
+        assertEquals(20, ResizePlan.suggestedLimitMb(100_000_000))
+        assertNull(ResizePlan.suggestedLimitMb(100_000_001))
     }
 
     @Test fun outputNames() {
